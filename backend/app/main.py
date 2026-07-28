@@ -1,23 +1,20 @@
 from fastapi import FastAPI
 
+from app.config.settings import settings
+from app.routers import health, system
+
 app = FastAPI(
-    title="Biwenger AI Coach",
-    version="0.1.0",
-    description="Entrenador inteligente para Biwenger"
+    title=settings.APP_NAME,
+    version=settings.APP_VERSION,
 )
+
+app.include_router(health.router)
+app.include_router(system.router)
 
 
 @app.get("/")
-def home():
+def root():
     return {
-        "status": "online",
-        "project": "Biwenger AI Coach",
-        "version": "0.1.0"
-    }
-
-
-@app.get("/health")
-def health():
-    return {
-        "server": "ok"
+        "project": settings.APP_NAME,
+        "status": "online"
     }
