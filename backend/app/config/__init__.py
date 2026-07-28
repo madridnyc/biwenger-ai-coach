@@ -1,2 +1,3 @@
-from . import health
-from . import system
+"""
+Configuración de la aplicación.
+"""
