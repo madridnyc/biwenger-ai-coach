@@ -1,31 +1,18 @@
-# Python
-__pycache__/
-*.py[cod]
-*$py.class
-
-# Virtual Environment
+# Entorno virtual
 .venv/
-venv/
 
-# Environment variables
-backend/.env
+# Variables de entorno
+.env
+
+# Bases de datos
+*.db
+
+# Caché de Python
+__pycache__/
+*.pyc
+
+# Pytest
+.pytest_cache/
 
 # VS Code
 .vscode/
-
-# Logs
-*.log
-
-# macOS
-.DS_Store
-
-# Windows
-Thumbs.db
-
-# Python cache
-.pytest_cache/
-
-# Distribution
-build/
-dist/
-*.egg-info/

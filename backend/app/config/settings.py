@@ -1,29 +1,21 @@
-from functools import lru_cache
-from pathlib import Path
-
 from pydantic_settings import BaseSettings, SettingsConfigDict
-
-BASE_DIR = Path(__file__).resolve().parents[2]
 
 
 class Settings(BaseSettings):
     APP_NAME: str = "Biwenger AI Coach"
-    APP_VERSION: str = "0.2.0"
+    APP_VERSION: str = "0.1.0"
 
-    DEBUG: bool = True
+    DATABASE_URL: str = "sqlite:///./biwenger.db"
 
-    HOST: str = "127.0.0.1"
-    PORT: int = 8000
+    BIWENGER_EMAIL: str | None = None
+    BIWENGER_PASSWORD: str | None = None
+    BIWENGER_LEAGUE_ID: int | None = None
+    BIWENGER_USER_ID: int | None = None
 
     model_config = SettingsConfigDict(
-        env_file=BASE_DIR / ".env",
-        extra="ignore",
+        env_file=".env",
+        case_sensitive=True,
     )
 
 
-@lru_cache
-def get_settings():
-    return Settings()
-
-
-settings = get_settings()
+settings = Settings()
