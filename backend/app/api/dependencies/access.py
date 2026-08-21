@@ -20,6 +20,19 @@ def get_owned_league_member(
     Los superusuarios pueden acceder a cualquier miembro.
     """
 
+    return ensure_owned_league_member(
+        db=db,
+        league_member_id=league_member_id,
+        current_user=current_user,
+    )
+
+
+def ensure_owned_league_member(
+    *,
+    db: Session,
+    league_member_id: int,
+    current_user: User,
+) -> LeagueMember:
     league_member = db.get(
         LeagueMember,
         league_member_id,
@@ -54,6 +67,19 @@ def get_accessible_league(
     Los superusuarios pueden acceder a cualquier liga.
     """
 
+    return ensure_accessible_league(
+        db=db,
+        league_id=league_id,
+        current_user=current_user,
+    )
+
+
+def ensure_accessible_league(
+    *,
+    db: Session,
+    league_id: int,
+    current_user: User,
+) -> League:
     league = db.get(
         League,
         league_id,

@@ -39,7 +39,7 @@ class RealBiwengerSyncService:
         db: Session,
         *,
         real_data: RealBiwengerDataResponse,
-        email: str,
+        user: User,
     ) -> RealBiwengerSyncResponse:
         started_at = datetime.now(timezone.utc)
 
@@ -69,10 +69,10 @@ class RealBiwengerSyncService:
             )
 
             user, user_created = (
-                self._get_or_create_user(
+                self._bind_authenticated_user(
                     db=db,
                     real_data=real_data,
-                    email=email,
+                    user=user,
                 )
             )
 
@@ -394,79 +394,47 @@ class RealBiwengerSyncService:
         return league, True
 
     @staticmethod
-    def _get_or_create_user(
+    def _bind_authenticated_user(
         db: Session,
         *,
         real_data: RealBiwengerDataResponse,
-        email: str,
+        user: User,
     ) -> tuple[User, bool]:
-        normalized_email = (
-            email.strip().lower()
-        )
-
-        user = (
+        placeholder = (
             db.query(User)
             .filter(
-                User.external_id
-                == real_data.user_id
+                User.external_id == real_data.user_id,
+                User.id != user.id,
             )
             .first()
         )
 
-        if user is None:
-            user = (
-                db.query(User)
-                .filter(
-                    User.email
-                    == normalized_email
+        if placeholder is not None:
+            for membership in list(placeholder.league_memberships):
+                existing_membership = (
+                    db.query(LeagueMember)
+                    .filter(
+                        LeagueMember.league_id == membership.league_id,
+                        LeagueMember.user_id == user.id,
+                    )
+                    .first()
                 )
-                .first()
-            )
+                if existing_membership is not None:
+                    raise RuntimeError(
+                        "La identidad de Biwenger ya está asociada a una "
+                        "membresía duplicada."
+                    )
+                membership.user = user
 
-        if user is not None:
-            user.external_id = real_data.user_id
-            user.username = real_data.user_name
-            user.email = normalized_email
-            user.is_active = True
+            placeholder.external_id = None
+            db.flush()
+            db.delete(placeholder)
+            db.flush()
 
-            return user, False
-
-        username = real_data.user_name.strip()
-
-        existing_username = (
-            db.query(User)
-            .filter(
-                User.username == username
-            )
-            .first()
-        )
-
-        if existing_username is not None:
-            username = (
-                f"{username}_"
-                f"{real_data.user_id}"
-            )
-
-        random_password = (
-            secrets.token_urlsafe(32)
-        )
-
-        user = User(
-            external_id=real_data.user_id,
-            username=username,
-            email=normalized_email,
-            hashed_password=hash_password(
-                random_password
-            ),
-            avatar_url=None,
-            is_active=True,
-            is_superuser=False,
-        )
-
-        db.add(user)
+        user.external_id = real_data.user_id
+        user.is_active = True
         db.flush()
-
-        return user, True
+        return user, False
 
     @staticmethod
     def _get_or_create_league_member(

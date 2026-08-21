@@ -1,7 +1,9 @@
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 
+from app.api.dependencies.access import get_owned_league_member
 from app.database.database import get_db
+from app.models.league_member import LeagueMember
 from app.schemas.football_intelligence import (
     FootballIntelligenceResponse,
 )
@@ -29,6 +31,7 @@ def get_football_intelligence(
     same_position_only: bool = Query(
         default=True,
     ),
+    _league_member: LeagueMember = Depends(get_owned_league_member),
     db: Session = Depends(get_db),
 ):
     service = FootballIntelligenceService()

@@ -1,4 +1,4 @@
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.v1.ai_coach import router as ai_coach_router
@@ -12,6 +12,7 @@ from app.api.v1.fixtures import router as fixtures_router
 from app.api.v1.football_intelligence import router as football_intelligence_router
 from app.api.v1.formation_optimizations import router as formation_optimizations_router
 from app.api.v1.health import router as health_router
+from app.api.v1.integrations import router as integrations_router
 from app.api.v1.league_activity import router as league_activity_router
 from app.api.v1.league_intelligence import router as league_intelligence_router
 from app.api.v1.league_market_intelligence import (
@@ -35,11 +36,13 @@ from app.api.v1.teams import router as teams_router
 from app.api.v1.transfer_optimizations import router as transfer_optimizations_router
 from app.api.v1.transfer_simulations import router as transfer_simulations_router
 from app.config.settings import settings
+from app.api.dependencies.auth import get_current_user
 
 
 app = FastAPI(
     title=settings.APP_NAME,
     version=settings.APP_VERSION,
+    root_path=settings.ROOT_PATH,
 )
 
 cors_origins = [
@@ -56,10 +59,14 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-routers = (
+public_routers = (
     health_router,
     system_router,
     auth_router,
+)
+
+protected_routers = (
+    integrations_router,
     players_router,
     competitions_router,
     leagues_router,
@@ -90,8 +97,14 @@ routers = (
     player_decisions_router,
 )
 
-for router in routers:
+for router in public_routers:
     app.include_router(router)
+
+for router in protected_routers:
+    app.include_router(
+        router,
+        dependencies=[Depends(get_current_user)],
+    )
 
 
 @app.get("/", tags=["Root"])

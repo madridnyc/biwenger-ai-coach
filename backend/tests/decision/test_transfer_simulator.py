@@ -19,10 +19,7 @@ def test_transfer_simulation_returns_404_for_missing_data(client):
     assert response.status_code == 404
 
     assert response.json() == {
-        "detail": (
-            "No se pudo encontrar el miembro, "
-            "el jugador de plantilla o el jugador de mercado."
-        )
+        "detail": "Miembro de liga no encontrado."
     }
 
 

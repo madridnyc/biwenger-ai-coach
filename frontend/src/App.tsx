@@ -9,6 +9,7 @@ import {
   ArrowRightLeft,
   CheckCircle2,
   List,
+  LogOut,
   MapPin,
   RefreshCw,
   Shield,
@@ -29,10 +30,12 @@ import {
   saveBiwengerLineup,
   type BiwengerCurrentLineupResponse,
   type BiwengerLineupRequest,
+  type CurrentUser,
 } from "./api/client";
 
 import { AICoachChat } from "./components/AICoachChat";
 import { FootballPitchLineup } from "./components/FootballPitchLineup";
+import { IntegrationsPanel } from "./components/IntegrationsPanel";
 import { PlayerDetailsModal } from "./components/PlayerDetailsModal";
 import { PlayerIdentity } from "./components/PlayerIdentity";
 import { ProactiveCoachBrief } from "./components/ProactiveCoachBrief";
@@ -46,21 +49,32 @@ import type {
   LineupPlayer,
 } from "./types/coach";
 
-const DEFAULT_LEAGUE_MEMBER_ID = 1;
 const LEAGUE_MEMBER_STORAGE_KEY =
   "biwenger-ai-coach:league-member-id";
 
-function getInitialLeagueMemberId(): number {
+function getLeagueMemberStorageKey(
+  userId: number,
+): string {
+  return `${LEAGUE_MEMBER_STORAGE_KEY}:${userId}`;
+}
+
+function getInitialLeagueMemberId(
+  currentUser: CurrentUser,
+): number {
   const storedValue =
     window.localStorage.getItem(
-      LEAGUE_MEMBER_STORAGE_KEY,
+      getLeagueMemberStorageKey(
+        currentUser.id,
+      ),
     );
   const storedId = Number(storedValue);
 
   return Number.isInteger(storedId) &&
     storedId > 0
     ? storedId
-    : DEFAULT_LEAGUE_MEMBER_ID;
+    : currentUser
+        .league_memberships[0]
+        ?.id ?? 0;
 }
 
 const POSITION_LABELS: Record<string, string> = {
@@ -1037,12 +1051,22 @@ function BenchPlayerRow({
   );
 }
 
-function App() {
+interface AppProps {
+  currentUser: CurrentUser;
+  onLogout: () => void;
+}
+
+function App({
+  currentUser,
+  onLogout,
+}: AppProps) {
   const [
     leagueMemberId,
     setLeagueMemberId,
-  ] = useState(
-    getInitialLeagueMemberId,
+  ] = useState(() =>
+    getInitialLeagueMemberId(
+      currentUser,
+    ),
   );
 
   const [
@@ -1338,7 +1362,9 @@ function App() {
 
     try {
       const currentLineup =
-        await getCurrentBiwengerLineup();
+        await getCurrentBiwengerLineup(
+          leagueMemberId,
+        );
 
       const reservePlayerIds =
         buildBiwengerReserveSlots(
@@ -1465,7 +1491,9 @@ function App() {
         result.league_member_id,
       );
       window.localStorage.setItem(
-        LEAGUE_MEMBER_STORAGE_KEY,
+        getLeagueMemberStorageKey(
+          currentUser.id,
+        ),
         String(
           result.league_member_id,
         ),
@@ -1478,6 +1506,16 @@ function App() {
       // El error se muestra mediante
       // syncMutation.isError.
     }
+  }
+
+  function handleBiwengerDisconnected() {
+    setLeagueMemberId(0);
+    setBalance(null);
+    window.localStorage.removeItem(
+      getLeagueMemberStorageKey(
+        currentUser.id,
+      ),
+    );
   }
 
   const isLoading =
@@ -1569,46 +1607,56 @@ function App() {
             </p>
           </div>
 
-          <button
-            type="button"
-            onClick={
-              handleSync
-            }
-            disabled={
-              syncMutation.isPending
-            }
-            className="
-              inline-flex
-              items-center
-              justify-center
-              gap-2
-              rounded-2xl
-              bg-emerald-400
-              px-5 py-3
-              font-bold
-              text-slate-950
-              transition
-              hover:bg-emerald-300
-              disabled:cursor-not-allowed
-              disabled:opacity-60
-            "
-          >
-            <RefreshCw
-              size={18}
-              className={
+          <div className="flex flex-col gap-2 sm:flex-row md:flex-col md:items-end lg:flex-row">
+            <div className="mr-1 text-right text-xs text-slate-400">
+              <div className="font-bold text-slate-200">
+                {currentUser.username}
+              </div>
+              {currentUser.email}
+            </div>
+            <button
+              type="button"
+              onClick={handleSync}
+              disabled={
                 syncMutation.isPending
-                  ? "animate-spin"
-                  : ""
               }
-            />
+              className="inline-flex items-center justify-center gap-2 rounded-2xl bg-emerald-400 px-5 py-3 font-bold text-slate-950 transition hover:bg-emerald-300 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              <RefreshCw
+                size={18}
+                className={
+                  syncMutation.isPending
+                    ? "animate-spin"
+                    : ""
+                }
+              />
 
-            {syncMutation.isPending
-              ? "Actualizando..."
-              : "Actualizar datos"}
-          </button>
+              {syncMutation.isPending
+                ? "Actualizando..."
+                : "Actualizar datos"}
+            </button>
+            <button
+              type="button"
+              onClick={onLogout}
+              title="Cerrar sesión"
+              className="inline-flex items-center justify-center gap-2 rounded-2xl border border-white/10 px-4 py-3 font-bold text-slate-300 transition hover:bg-white/5 hover:text-white"
+            >
+              <LogOut size={18} />
+              Salir
+            </button>
+          </div>
         </header>
 
-        <div
+        <IntegrationsPanel
+          onBiwengerConnected={
+            handleSync
+          }
+          onBiwengerDisconnected={
+            handleBiwengerDisconnected
+          }
+        />
+
+        {leagueMemberId > 0 ? <div
           className="
             mb-8
           "
@@ -1621,7 +1669,7 @@ function App() {
               setSelectedPlayerId
             }
           />
-        </div>
+        </div> : null}
 
         {syncMutation.isError ? (
           <div
@@ -2791,14 +2839,14 @@ function App() {
         }}
       />
 
-      <AICoachChat
+      {leagueMemberId > 0 ? <AICoachChat
         leagueMemberId={
           leagueMemberId
         }
         onSelectPlayer={
           setSelectedPlayerId
         }
-      />
+      /> : null}
     </main>
   );
 }

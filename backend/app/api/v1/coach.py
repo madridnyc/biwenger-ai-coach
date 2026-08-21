@@ -7,7 +7,9 @@ from fastapi import (
 )
 from sqlalchemy.orm import Session
 
+from app.api.dependencies.access import get_owned_league_member
 from app.database.database import get_db
+from app.models.league_member import LeagueMember
 from app.schemas.coach_daily_summary import (
     CoachDailySummaryResponse,
 )
@@ -53,6 +55,7 @@ def get_daily_coach_plan(
         ge=1,
         le=30,
     ),
+    _league_member: LeagueMember = Depends(get_owned_league_member),
     db: Session = Depends(get_db),
 ) -> CoachOrchestrationResponse:
     service = CoachOrchestrator()
@@ -97,6 +100,7 @@ def get_daily_coach_summary(
         ge=1,
         le=15,
     ),
+    _league_member: LeagueMember = Depends(get_owned_league_member),
     db: Session = Depends(get_db),
 ) -> CoachDailySummaryResponse:
     orchestrator = CoachOrchestrator()

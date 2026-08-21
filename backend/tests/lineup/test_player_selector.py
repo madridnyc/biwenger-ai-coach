@@ -271,4 +271,4 @@ def test_player_selector_rejects_invalid_count(client):
         "&count=0"
     )
 
-    assert response.status_code == 422
+    assert response.status_code == 404

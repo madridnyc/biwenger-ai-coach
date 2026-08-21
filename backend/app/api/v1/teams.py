@@ -1,7 +1,9 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
+from app.api.dependencies.auth import get_current_superuser
 from app.database.database import get_db
+from app.models.user import User
 from app.schemas.team import TeamCreate, TeamResponse, TeamUpdate
 from app.services.team_service import (
     CompetitionNotFoundError,
@@ -45,6 +47,7 @@ def get_team(
 )
 def create_team(
     data: TeamCreate,
+    _superuser: User = Depends(get_current_superuser),
     db: Session = Depends(get_db),
 ):
     try:
@@ -67,6 +70,7 @@ def create_team(
 def update_team(
     team_id: int,
     data: TeamUpdate,
+    _superuser: User = Depends(get_current_superuser),
     db: Session = Depends(get_db),
 ):
     try:
@@ -96,6 +100,7 @@ def update_team(
 @router.delete("/{team_id}")
 def delete_team(
     team_id: int,
+    _superuser: User = Depends(get_current_superuser),
     db: Session = Depends(get_db),
 ):
     deleted = service.delete_team(db, team_id)

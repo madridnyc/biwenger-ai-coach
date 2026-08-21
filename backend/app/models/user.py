@@ -10,6 +10,7 @@ from sqlalchemy.sql import func
 from app.database.database import Base
 
 if TYPE_CHECKING:
+    from app.models.external_connection import ExternalConnection
     from app.models.league_member import LeagueMember
 
 
@@ -79,6 +80,11 @@ class User(Base):
     )
 
     league_memberships: Mapped[list["LeagueMember"]] = relationship(
+        back_populates="user",
+        cascade="all, delete-orphan",
+    )
+
+    external_connections: Mapped[list["ExternalConnection"]] = relationship(
         back_populates="user",
         cascade="all, delete-orphan",
     )

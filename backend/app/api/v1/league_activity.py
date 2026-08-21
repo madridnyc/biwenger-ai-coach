@@ -8,19 +8,23 @@ from fastapi import (
 )
 from sqlalchemy.orm import Session
 
-from app.config.settings import settings
+from app.api.dependencies.access import get_owned_league_member
 from app.database.database import get_db
 from app.models.league_member import LeagueMember
 from app.providers.biwenger import (
     BiwengerAuthenticationError,
+    BiwengerClient,
     BiwengerConnectionError,
-    create_biwenger_client,
 )
 from app.schemas.league_activity import (
     LeagueActivitySyncResponse,
 )
 from app.services.intelligence.league_activity_sync_service import (
     LeagueActivitySyncService,
+)
+from app.services.integration_service import (
+    IntegrationNotConnectedError,
+    IntegrationService,
 )
 
 
@@ -37,6 +41,7 @@ router = APIRouter(
 )
 def synchronize_league_activity(
     league_member_id: int,
+    league_member: LeagueMember = Depends(get_owned_league_member),
     db: Session = Depends(get_db),
 ) -> LeagueActivitySyncResponse:
     """
@@ -50,17 +55,6 @@ def synchronize_league_activity(
 
     Esta operación solo lee datos de Biwenger.
     """
-    league_member = db.get(
-        LeagueMember,
-        league_member_id,
-    )
-
-    if league_member is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Miembro de liga no encontrado.",
-        )
-
     if league_member.external_id is None:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
@@ -90,40 +84,25 @@ def synchronize_league_activity(
             ),
         )
 
-    missing_settings = (
-        _get_missing_settings()
-    )
-
-    if missing_settings:
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail=(
-                "Faltan variables necesarias en backend/.env: "
-                + ", ".join(
-                    missing_settings
-                )
-            ),
-        )
-
-    context_user_id = (
-        settings.BIWENGER_USER_ID
-    )
-
-    if context_user_id is None:
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail=(
-                "BIWENGER_USER_ID no tiene "
-                "un valor válido."
-            ),
-        )
-
     try:
-        with create_biwenger_client() as client:
+        context = IntegrationService().get_biwenger_context(
+            db,
+            user=league_member.user,
+        )
+        if context["league_id"] != league.external_id:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="La liga no coincide con la conexión de Biwenger.",
+            )
+
+        with BiwengerClient(
+            email=context["email"],
+            password=context["password"],
+        ) as client:
             client.login()
 
             home_data = client.get_home_data(
-                user_id=context_user_id,
+                user_id=context["user_id"],
                 league_id=league.external_id,
             )
 
@@ -152,6 +131,12 @@ def synchronize_league_activity(
     except HTTPException:
         raise
 
+    except IntegrationNotConnectedError as error:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=str(error),
+        ) from error
+
     except BiwengerAuthenticationError as error:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -179,24 +164,3 @@ def synchronize_league_activity(
                 f"{type(error).__name__}: {error}"
             ),
         ) from error
-
-
-def _get_missing_settings() -> list[str]:
-    missing: list[str] = []
-
-    if not settings.BIWENGER_EMAIL:
-        missing.append(
-            "BIWENGER_EMAIL"
-        )
-
-    if not settings.BIWENGER_PASSWORD:
-        missing.append(
-            "BIWENGER_PASSWORD"
-        )
-
-    if settings.BIWENGER_USER_ID is None:
-        missing.append(
-            "BIWENGER_USER_ID"
-        )
-
-    return missing

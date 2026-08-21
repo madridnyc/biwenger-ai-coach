@@ -138,8 +138,8 @@ def test_me_returns_authenticated_user(
     assert "hashed_password" not in result
 
 
-def test_me_rejects_missing_token(client):
-    response = client.get("/auth/me")
+def test_me_rejects_missing_token(anonymous_client):
+    response = anonymous_client.get("/auth/me")
 
     assert response.status_code == 401
 

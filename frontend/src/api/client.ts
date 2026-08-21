@@ -18,6 +18,12 @@ const DEFAULT_HEADERS = {
   "Content-Type": "application/json",
 };
 
+const ACCESS_TOKEN_STORAGE_KEY =
+  "biwenger-ai-coach:access-token";
+
+export const AUTH_EXPIRED_EVENT =
+  "biwenger-ai-coach:auth-expired";
+
 export const apiClient =
   axios.create({
     baseURL: API_BASE_URL,
@@ -32,6 +38,169 @@ export const longRunningApiClient =
       LONG_OPERATION_TIMEOUT_MS,
     headers: DEFAULT_HEADERS,
   });
+
+for (const client of [
+  apiClient,
+  longRunningApiClient,
+]) {
+  client.interceptors.request.use(
+    (config) => {
+      const token = getAccessToken();
+      if (token) {
+        config.headers.Authorization =
+          `Bearer ${token}`;
+      }
+      return config;
+    },
+  );
+
+  client.interceptors.response.use(
+    (response) => response,
+    (error: unknown) => {
+      if (
+        axios.isAxiosError(error) &&
+        error.response?.status === 401 &&
+        String(
+          error.response.headers[
+            "www-authenticate"
+          ] ?? "",
+        )
+          .toLowerCase()
+          .includes("bearer") &&
+        getAccessToken()
+      ) {
+        window.dispatchEvent(
+          new Event(AUTH_EXPIRED_EVENT),
+        );
+      }
+      return Promise.reject(error);
+    },
+  );
+}
+
+export function getAccessToken(): string | null {
+  return window.localStorage.getItem(
+    ACCESS_TOKEN_STORAGE_KEY,
+  );
+}
+
+export function setAccessToken(
+  token: string,
+): void {
+  window.localStorage.setItem(
+    ACCESS_TOKEN_STORAGE_KEY,
+    token,
+  );
+}
+
+export function clearAccessToken(): void {
+  window.localStorage.removeItem(
+    ACCESS_TOKEN_STORAGE_KEY,
+  );
+}
+
+export interface LeagueMembershipSummary {
+  id: number;
+  league_id: number;
+  external_id: number | null;
+  team_name: string | null;
+}
+
+export interface CurrentUser {
+  id: number;
+  username: string;
+  email: string;
+  is_active: boolean;
+  is_superuser: boolean;
+  league_memberships:
+    LeagueMembershipSummary[];
+}
+
+export interface IntegrationStatus {
+  provider:
+    | "biwenger"
+    | "openai"
+    | "telegram"
+    | "laliga_fantasy";
+  display_name: string;
+  mode: "user" | "platform" | "oauth";
+  operational: boolean;
+  configured: boolean;
+  connected: boolean;
+  status: string;
+  message: string;
+}
+
+export interface BiwengerConnectResponse {
+  connected: boolean;
+  provider: "biwenger";
+  league_id: number;
+  user_id: number;
+  competition: string;
+  score_id: number;
+  available_league_ids: number[];
+  message: string;
+}
+
+export async function login(
+  email: string,
+  password: string,
+): Promise<string> {
+  const response = await apiClient.post<{
+    access_token: string;
+  }>("/auth/login", { email, password });
+  return response.data.access_token;
+}
+
+export async function register(
+  username: string,
+  email: string,
+  password: string,
+): Promise<void> {
+  await apiClient.post("/auth/register", {
+    username,
+    email,
+    password,
+  });
+}
+
+export async function getCurrentUser(): Promise<CurrentUser> {
+  const response =
+    await apiClient.get<CurrentUser>("/auth/me");
+  return response.data;
+}
+
+export async function getIntegrations(): Promise<
+  IntegrationStatus[]
+> {
+  const response = await apiClient.get<{
+    integrations: IntegrationStatus[];
+  }>("/integrations");
+  return response.data.integrations;
+}
+
+export async function connectBiwenger(
+  email: string,
+  password: string,
+  leagueId?: number,
+): Promise<BiwengerConnectResponse> {
+  const response =
+    await longRunningApiClient.post<BiwengerConnectResponse>(
+      "/integrations/biwenger/connect",
+      {
+        email,
+        password,
+        league_id: leagueId,
+      },
+    );
+  return response.data;
+}
+
+export async function disconnectIntegration(
+  provider: IntegrationStatus["provider"],
+): Promise<void> {
+  await apiClient.delete(`/integrations/${provider}`);
+}
 
 export interface BiwengerLineupRequest {
   league_member_id: number;
@@ -263,6 +432,7 @@ export async function previewBiwengerLineup(
 }
 
 export async function getCurrentBiwengerLineup(
+  leagueMemberId: number,
   signal?: AbortSignal,
 ): Promise<
   BiwengerCurrentLineupResponse
@@ -278,6 +448,8 @@ export async function getCurrentBiwengerLineup(
         ),
 
         params: {
+          league_member_id:
+            leagueMemberId,
           _ts: Date.now(),
         },
 

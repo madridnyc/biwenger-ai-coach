@@ -1,6 +1,7 @@
 from .competition import Competition
 from .decision_memory import DecisionMemory
 from .fixture import Fixture
+from .external_connection import ExternalConnection
 from .league import League
 from .league_board_event import LeagueBoardEvent
 from .league_member import LeagueMember
@@ -22,6 +23,7 @@ __all__ = [
     "Competition",
     "DecisionMemory",
     "Fixture",
+    "ExternalConnection",
     "League",
     "LeagueBoardEvent",
     "LeagueMember",

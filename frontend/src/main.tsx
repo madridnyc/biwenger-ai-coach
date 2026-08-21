@@ -6,7 +6,7 @@ import {
 } from "@tanstack/react-query";
 
 import "./index.css";
-import App from "./App";
+import { ApplicationRoot } from "./components/ApplicationRoot";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -16,13 +16,12 @@ const queryClient = new QueryClient({
     },
   },
 });
-
 createRoot(
   document.getElementById("root")!,
 ).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
-      <App />
+      <ApplicationRoot />
     </QueryClientProvider>
   </StrictMode>,
 );

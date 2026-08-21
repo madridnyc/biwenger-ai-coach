@@ -4,13 +4,13 @@ from typing import Any
 
 from sqlalchemy.orm import Session, joinedload
 
-from app.config.settings import settings
+from app.models.league_member import LeagueMember
 from app.models.player import Player
 from app.models.squad_player import SquadPlayer
 from app.providers.biwenger.client import (
     BiwengerAuthenticationError,
+    BiwengerClient,
     BiwengerConnectionError,
-    create_biwenger_client,
 )
 from app.schemas.biwenger_lineup import (
     BiwengerCurrentLineupResponse,
@@ -76,10 +76,19 @@ class BiwengerLineupService:
         self,
         *,
         db: Session,
+        league_member_id: int,
+        context: dict[str, Any],
     ) -> BiwengerCurrentLineupResponse:
-        user_id, league_id = self._require_biwenger_context()
+        user_id, league_id = self._validate_context(
+            db=db,
+            league_member_id=league_member_id,
+            context=context,
+        )
 
-        with create_biwenger_client() as client:
+        with BiwengerClient(
+            email=context["email"],
+            password=context["password"],
+        ) as client:
             client.login()
             response = client.get_current_lineup(
                 user_id=user_id,
@@ -179,13 +188,18 @@ class BiwengerLineupService:
         *,
         db: Session,
         request: BiwengerLineupRequest,
+        context: dict[str, Any],
     ) -> BiwengerLineupSaveResponse:
         player_map = self._load_and_validate_players(
             db=db,
             request=request,
         )
 
-        user_id, league_id = self._require_biwenger_context()
+        user_id, league_id = self._validate_context(
+            db=db,
+            league_member_id=request.league_member_id,
+            context=context,
+        )
 
         starter_external_ids = [
             self._require_external_id(
@@ -221,7 +235,10 @@ class BiwengerLineupService:
             else None
         )
 
-        with create_biwenger_client() as client:
+        with BiwengerClient(
+            email=context["email"],
+            password=context["password"],
+        ) as client:
             client.login()
 
             biwenger_response = client.save_lineup(
@@ -444,21 +461,27 @@ class BiwengerLineupService:
         return player.biwenger_id
 
     @staticmethod
-    def _require_biwenger_context() -> tuple[int, int]:
-        if settings.BIWENGER_USER_ID is None:
-            raise ValueError(
-                "Falta BIWENGER_USER_ID en backend/.env."
-            )
+    def _validate_context(
+        *,
+        db: Session,
+        league_member_id: int,
+        context: dict[str, Any],
+    ) -> tuple[int, int]:
+        league_member = db.get(LeagueMember, league_member_id)
+        if league_member is None or league_member.league is None:
+            raise ValueError("Miembro de liga no encontrado.")
 
-        if settings.BIWENGER_LEAGUE_ID is None:
+        user_id = int(context["user_id"])
+        league_id = int(context["league_id"])
+        if league_member.external_id != user_id:
             raise ValueError(
-                "Falta BIWENGER_LEAGUE_ID en backend/.env."
+                "La membresía no corresponde a la cuenta de Biwenger conectada."
             )
-
-        return (
-            settings.BIWENGER_USER_ID,
-            settings.BIWENGER_LEAGUE_ID,
-        )
+        if league_member.league.external_id != league_id:
+            raise ValueError(
+                "La liga no corresponde a la cuenta de Biwenger conectada."
+            )
+        return user_id, league_id
 
     @staticmethod
     def _extract_lineup(

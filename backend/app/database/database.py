@@ -7,6 +7,7 @@ from app.config.settings import settings
 
 engine_options = {
     "echo": False,
+    "pool_pre_ping": True,
 }
 
 if settings.DATABASE_URL.startswith("sqlite"):

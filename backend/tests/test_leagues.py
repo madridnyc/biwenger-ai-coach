@@ -89,4 +89,4 @@ def test_delete_league(client):
     get_response = client.get(f"/leagues/{league_id}")
 
     assert get_response.status_code == 404
-    assert get_response.json()["detail"] == "League not found"
+    assert get_response.json()["detail"] == "Liga no encontrada."

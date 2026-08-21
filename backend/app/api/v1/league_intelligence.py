@@ -1,7 +1,9 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
+from app.api.dependencies.access import get_accessible_league
 from app.database.database import get_db
+from app.models.league import League
 from app.schemas.league_intelligence import (
     LeagueIntelligenceResponse,
 )
@@ -21,6 +23,7 @@ router = APIRouter(
 )
 def get_league_intelligence(
     league_id: int,
+    _league: League = Depends(get_accessible_league),
     db: Session = Depends(get_db),
 ):
     service = LeagueIntelligenceService()

@@ -1,7 +1,9 @@
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 
+from app.api.dependencies.access import get_owned_league_member
 from app.database.database import get_db
+from app.models.league_member import LeagueMember
 from app.schemas.formation_optimization import (
     FormationOptimizationResponse,
 )
@@ -22,6 +24,7 @@ def optimize_formation(
     exclude_injured: bool = Query(
         default=True,
     ),
+    _league_member: LeagueMember = Depends(get_owned_league_member),
     db: Session = Depends(get_db),
 ):
     service = FormationOptimizer()

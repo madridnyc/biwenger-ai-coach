@@ -6,7 +6,9 @@ from fastapi import (
 )
 from sqlalchemy.orm import Session
 
+from app.api.dependencies.access import get_owned_league_member
 from app.database.database import get_db
+from app.models.league_member import LeagueMember
 from app.schemas.ai_coach import (
     AICoachChatRequest,
     AICoachChatResponse,
@@ -29,6 +31,7 @@ router = APIRouter(
 def chat_with_ai_coach(
     league_member_id: int,
     request: AICoachChatRequest,
+    _league_member: LeagueMember = Depends(get_owned_league_member),
     db: Session = Depends(get_db),
 ) -> AICoachChatResponse:
     service = AICoachService()

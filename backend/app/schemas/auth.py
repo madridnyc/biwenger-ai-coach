@@ -26,6 +26,15 @@ class LoginRequest(BaseModel):
     )
 
 
+class LeagueMembershipSummary(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    league_id: int
+    external_id: int | None
+    team_name: str | None
+
+
 class UserResponse(BaseModel):
     model_config = ConfigDict(
         from_attributes=True,
@@ -36,6 +45,9 @@ class UserResponse(BaseModel):
     email: EmailStr
     is_active: bool
     is_superuser: bool
+    league_memberships: list[LeagueMembershipSummary] = Field(
+        default_factory=list
+    )
 
 
 class RegisterResponse(BaseModel):
