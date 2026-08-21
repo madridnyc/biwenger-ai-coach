@@ -6,9 +6,12 @@ from sqlalchemy.pool import StaticPool
 
 from app.database.database import Base, get_db
 from app.main import app
+from app.core.security import hash_password
+from app.models.user import User
+from app.services.auth import AuthService
 
-# Importamos los modelos para que SQLAlchemy registre sus tablas.
-from app.models import Competition, League, Player  # noqa: F401
+# Importamos todos los modelos para que SQLAlchemy registre sus tablas.
+from app import models as app_models  # noqa: F401
 
 
 TEST_DATABASE_URL = "sqlite://"
@@ -49,6 +52,39 @@ def reset_database():
 
 
 @pytest.fixture
+def db_session():
+    db = TestingSessionLocal()
+
+    try:
+        yield db
+    finally:
+        db.rollback()
+        db.close()
+
+
+@pytest.fixture
 def client():
+    with TestClient(app) as test_client:
+        db = TestingSessionLocal()
+        superuser = User(
+            username="test_admin",
+            email="test-admin@example.com",
+            hashed_password=hash_password("TestPassword123!"),
+            is_active=True,
+            is_superuser=True,
+        )
+        db.add(superuser)
+        db.commit()
+        db.refresh(superuser)
+        token = AuthService.create_token(superuser)
+        db.close()
+        test_client.headers.update(
+            {"Authorization": f"Bearer {token}"}
+        )
+        yield test_client
+
+
+@pytest.fixture
+def anonymous_client():
     with TestClient(app) as test_client:
         yield test_client

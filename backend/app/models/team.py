@@ -11,6 +11,7 @@ from app.database.database import Base
 
 if TYPE_CHECKING:
     from app.models.competition import Competition
+    from app.models.fixture import Fixture
     from app.models.player import Player
 
 
@@ -75,6 +76,18 @@ class Team(Base):
 
     players: Mapped[list["Player"]] = relationship(
         back_populates="team_relation",
+        cascade="all, delete-orphan",
+    )
+
+    home_fixtures: Mapped[list["Fixture"]] = relationship(
+        foreign_keys="Fixture.home_team_id",
+        back_populates="home_team",
+        cascade="all, delete-orphan",
+    )
+
+    away_fixtures: Mapped[list["Fixture"]] = relationship(
+        foreign_keys="Fixture.away_team_id",
+        back_populates="away_team",
         cascade="all, delete-orphan",
     )
 

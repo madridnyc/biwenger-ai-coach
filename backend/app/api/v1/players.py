@@ -1,7 +1,9 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
+from app.api.dependencies.auth import get_current_superuser
 from app.database.database import get_db
+from app.models.user import User
 from app.schemas.player import PlayerCreate, PlayerUpdate, PlayerResponse
 from app.services.player_service import PlayerService
 
@@ -30,7 +32,11 @@ def get_player(player_id: int, db: Session = Depends(get_db)):
 
 
 @router.post("/", response_model=PlayerResponse, status_code=201)
-def create_player(data: PlayerCreate, db: Session = Depends(get_db)):
+def create_player(
+    data: PlayerCreate,
+    _superuser: User = Depends(get_current_superuser),
+    db: Session = Depends(get_db),
+):
     service = PlayerService(db)
     return service.create_player(data)
 
@@ -39,6 +45,7 @@ def create_player(data: PlayerCreate, db: Session = Depends(get_db)):
 def update_player(
     player_id: int,
     data: PlayerUpdate,
+    _superuser: User = Depends(get_current_superuser),
     db: Session = Depends(get_db),
 ):
     service = PlayerService(db)
@@ -52,7 +59,11 @@ def update_player(
 
 
 @router.delete("/{player_id}")
-def delete_player(player_id: int, db: Session = Depends(get_db)):
+def delete_player(
+    player_id: int,
+    _superuser: User = Depends(get_current_superuser),
+    db: Session = Depends(get_db),
+):
     service = PlayerService(db)
 
     deleted = service.delete_player(player_id)

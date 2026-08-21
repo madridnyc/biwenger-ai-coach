@@ -4,7 +4,9 @@ from fastapi import HTTPException
 
 from sqlalchemy.orm import Session
 
+from app.api.dependencies.auth import get_current_superuser
 from app.database.database import get_db
+from app.models.user import User
 
 from app.schemas.competition import (
     CompetitionCreate,
@@ -42,6 +44,7 @@ def get_competition(
 @router.post("/", response_model=CompetitionResponse)
 def create_competition(
     data: CompetitionCreate,
+    _superuser: User = Depends(get_current_superuser),
     db: Session = Depends(get_db),
 ):
     return service.create(db, data)
@@ -50,6 +53,7 @@ def create_competition(
 @router.delete("/{competition_id}")
 def delete_competition(
     competition_id: int,
+    _superuser: User = Depends(get_current_superuser),
     db: Session = Depends(get_db),
 ):
     deleted = service.delete(db, competition_id)

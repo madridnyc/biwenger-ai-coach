@@ -10,6 +10,7 @@ from sqlalchemy.sql import func
 from app.database.database import Base
 
 if TYPE_CHECKING:
+    from app.models.external_connection import ExternalConnection
     from app.models.league_member import LeagueMember
 
 
@@ -31,14 +32,21 @@ class User(Base):
 
     username: Mapped[str] = mapped_column(
         String(100),
+        unique=True,
         nullable=False,
+        index=True,
     )
 
-    email: Mapped[str | None] = mapped_column(
+    email: Mapped[str] = mapped_column(
         String(255),
         unique=True,
-        nullable=True,
+        nullable=False,
         index=True,
+    )
+
+    hashed_password: Mapped[str] = mapped_column(
+        String(255),
+        nullable=False,
     )
 
     avatar_url: Mapped[str | None] = mapped_column(
@@ -49,6 +57,12 @@ class User(Base):
     is_active: Mapped[bool] = mapped_column(
         Boolean,
         default=True,
+        nullable=False,
+    )
+
+    is_superuser: Mapped[bool] = mapped_column(
+        Boolean,
+        default=False,
         nullable=False,
     )
 
@@ -66,6 +80,11 @@ class User(Base):
     )
 
     league_memberships: Mapped[list["LeagueMember"]] = relationship(
+        back_populates="user",
+        cascade="all, delete-orphan",
+    )
+
+    external_connections: Mapped[list["ExternalConnection"]] = relationship(
         back_populates="user",
         cascade="all, delete-orphan",
     )

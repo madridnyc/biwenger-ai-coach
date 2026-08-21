@@ -16,3 +16,15 @@ __pycache__/
 
 # VS Code
 .vscode/
+
+# Frontend
+frontend/node_modules/
+frontend/dist/
+
+# Local inspection/debug output (may contain real league data)
+backend/*_inspection.json
+backend/*_inspection.txt
+backend/*_structure.json
+backend/score_*.json
+backend/next_games_*.txt
+backend/prediction_snapshot_*.txt
