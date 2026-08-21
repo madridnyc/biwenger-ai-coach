@@ -20,6 +20,7 @@ if TYPE_CHECKING:
     from app.models.lineup import Lineup
     from app.models.market_player import MarketPlayer
     from app.models.recommendation import Recommendation
+    from app.models.rival_profile import RivalProfile
     from app.models.squad_player import SquadPlayer
     from app.models.transfer import Transfer
     from app.models.user import User
@@ -130,6 +131,12 @@ class LeagueMember(Base):
     recommendations: Mapped[list["Recommendation"]] = relationship(
         back_populates="league_member",
         cascade="all, delete-orphan",
+    )
+
+    rival_profile: Mapped["RivalProfile | None"] = relationship(
+        back_populates="league_member",
+        cascade="all, delete-orphan",
+        uselist=False,
     )
 
     def __repr__(self) -> str:

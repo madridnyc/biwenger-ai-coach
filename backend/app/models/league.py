@@ -11,8 +11,10 @@ from app.database.database import Base
 
 if TYPE_CHECKING:
     from app.models.competition import Competition
+    from app.models.league_board_event import LeagueBoardEvent
     from app.models.league_member import LeagueMember
     from app.models.market_player import MarketPlayer
+    from app.models.market_bid import MarketBid
     from app.models.recommendation import Recommendation
     from app.models.transfer import Transfer
 
@@ -82,6 +84,16 @@ class League(Base):
     )
 
     recommendations: Mapped[list["Recommendation"]] = relationship(
+        back_populates="league",
+        cascade="all, delete-orphan",
+    )
+
+    board_events: Mapped[list["LeagueBoardEvent"]] = relationship(
+        back_populates="league",
+        cascade="all, delete-orphan",
+    )
+
+    market_bids: Mapped[list["MarketBid"]] = relationship(
         back_populates="league",
         cascade="all, delete-orphan",
     )

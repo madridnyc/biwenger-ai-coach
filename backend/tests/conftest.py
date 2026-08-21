@@ -7,8 +7,8 @@ from sqlalchemy.pool import StaticPool
 from app.database.database import Base, get_db
 from app.main import app
 
-# Importamos los modelos para que SQLAlchemy registre sus tablas.
-from app.models import Competition, League, Player  # noqa: F401
+# Importamos todos los modelos para que SQLAlchemy registre sus tablas.
+from app import models as app_models  # noqa: F401
 
 
 TEST_DATABASE_URL = "sqlite://"
@@ -46,6 +46,17 @@ def reset_database():
     yield
 
     Base.metadata.drop_all(bind=engine)
+
+
+@pytest.fixture
+def db_session():
+    db = TestingSessionLocal()
+
+    try:
+        yield db
+    finally:
+        db.rollback()
+        db.close()
 
 
 @pytest.fixture

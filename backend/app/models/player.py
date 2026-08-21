@@ -10,6 +10,7 @@ from sqlalchemy import (
     ForeignKey,
     Integer,
     String,
+    Text,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.sql import func
@@ -20,6 +21,7 @@ if TYPE_CHECKING:
     from app.models.lineup_player import LineupPlayer
     from app.models.market_player import MarketPlayer
     from app.models.recommendation import Recommendation
+    from app.models.player_snapshot import PlayerSnapshot
     from app.models.squad_player import SquadPlayer
     from app.models.team import Team
     from app.models.transfer import Transfer
@@ -94,6 +96,45 @@ class Player(Base):
         nullable=False,
     )
 
+    photo_url: Mapped[str | None] = mapped_column(
+        String(500),
+        nullable=True,
+    )
+
+    fantasy_price: Mapped[int] = mapped_column(
+        Integer,
+        default=0,
+        nullable=False,
+    )
+
+    price_increment: Mapped[int] = mapped_column(
+        Integer,
+        default=0,
+        nullable=False,
+    )
+
+    previous_season_points: Mapped[int] = mapped_column(
+        Integer,
+        default=0,
+        nullable=False,
+    )
+
+    matches_played: Mapped[int] = mapped_column(
+        Integer,
+        default=0,
+        nullable=False,
+    )
+
+    status_info: Mapped[str | None] = mapped_column(
+        Text,
+        nullable=True,
+    )
+
+    status_changed_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
+    )
+
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         server_default=func.now(),
@@ -133,6 +174,12 @@ class Player(Base):
 
     recommendations: Mapped[list["Recommendation"]] = relationship(
         back_populates="player",
+    )
+
+    snapshots: Mapped[list["PlayerSnapshot"]] = relationship(
+        back_populates="player",
+        cascade="all, delete-orphan",
+        order_by="PlayerSnapshot.captured_at",
     )
 
     def __repr__(self) -> str:

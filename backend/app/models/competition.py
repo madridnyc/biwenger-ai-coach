@@ -10,6 +10,7 @@ from sqlalchemy.sql import func
 from app.database.database import Base
 
 if TYPE_CHECKING:
+    from app.models.fixture import Fixture
     from app.models.league import League
     from app.models.team import Team
 
@@ -58,6 +59,11 @@ class Competition(Base):
     )
 
     teams: Mapped[list["Team"]] = relationship(
+        back_populates="competition",
+        cascade="all, delete-orphan",
+    )
+
+    fixtures: Mapped[list["Fixture"]] = relationship(
         back_populates="competition",
         cascade="all, delete-orphan",
     )
